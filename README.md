@@ -6,6 +6,11 @@ A ready-to-import n8n workflow for people building remote-job monitors, job boar
 
 Built by KioLabs, the developer of the Actor. The workflow is free to copy and modify; running the Actor is billed by Apify. No additional job scraper or LLM key is required for the built-in Jobicy feed.
 
+## Learn how the monitor works
+
+- [Technical tutorial: why comparing job IDs is not enough](https://dev.to/kola_pepsi_3e2e4d1821a3f3/remote-job-alerts-why-comparing-job-ids-is-not-enough-3p63) (runnable JavaScript example).
+- [51-second illustrated explainer](https://youtu.be/DMQHIadl0cw) (synthetic example, not a live n8n recording).
+
 ## Why this workflow?
 
 A job can become relevant without changing its ID: for example, a remote role may change its geographic eligibility from US only to Europe. The Actor tracks new matches and such changes, rather than sending the same listings every time.
