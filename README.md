@@ -9,7 +9,7 @@ Built by KioLabs, the developer of the Actor. The workflow is free to copy and m
 ## Learn how the monitor works
 
 - [Technical tutorial: why comparing job IDs is not enough](https://dev.to/kola_pepsi_3e2e4d1821a3f3/remote-job-alerts-why-comparing-job-ids-is-not-enough-3p63) (runnable JavaScript example).
-- [51-second illustrated explainer](https://youtu.be/DMQHIadl0cw) (synthetic example, not a live n8n recording).
+- [82-second narrated explainer](https://youtu.be/wgGz0_nRPfY) (synthetic example, not a live n8n recording).
 
 ## Why this workflow?
 
