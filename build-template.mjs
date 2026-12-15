@@ -1,0 +1,21 @@
+﻿import fs from 'node:fs';
+import {randomUUID} from 'node:crypto';
+const logic=fs.readFileSync('logic.mjs','utf8').replace(/^\uFEFF/,'').replace('export function digest','function digest');
+const nodes=[],connections={};
+const add=(name,type,typeVersion,parameters,position,extra={})=>nodes.push({id:randomUUID(),name,type,typeVersion,parameters,position,...extra});
+const link=(a,b)=>{connections[a]={main:[[{node:b,type:'main',index:0}]]}};
+const http=(name,parameters,position)=>add(name,'n8n-nodes-base.httpRequest',4.4,{authentication:'genericCredentialType',genericAuthType:'httpHeaderAuth',...parameters,options:{timeout:85000,redirect:{redirect:{followRedirects:false}},...parameters.options}},position);
+add('Manual trigger','n8n-nodes-base.manualTrigger',1,{},[0,0]);
+add('Every 8 hours','n8n-nodes-base.scheduleTrigger',1.2,{rule:{interval:[{field:'hours',hoursInterval:8}]}},[0,180]);
+http('Run Actor',{method:'POST',url:'https://api.apify.com/v2/actors/kiolabs~remote-job-match-alerts/runs',sendQuery:true,queryParameters:{parameters:[{name:'waitForFinish',value:'60'},{name:'timeout',value:'60'},{name:'memory',value:'512'},{name:'maxTotalChargeUsd',value:'0.05'}]},sendBody:true,specifyBody:'json',jsonBody:JSON.stringify({builtInSource:true,country:'BG'},null,2)},[260,80]);
+const check="const r=$input.first().json.data; if(r?.status!=='SUCCEEDED')throw Error('Actor not successful; inspect the run in Apify, do not auto-retry'); for(const k of ['defaultDatasetId','defaultKeyValueStoreId'])if(typeof r[k]!=='string'||!/^[A-Za-z0-9]{1,64}$/.test(r[k]))throw Error('Invalid storage ID'); return [{json:{defaultDatasetId:r.defaultDatasetId,defaultKeyValueStoreId:r.defaultKeyValueStoreId}}];";
+add('Check successful run','n8n-nodes-base.code',2,{jsCode:check},[500,80]);
+http('Read summary',{url:"={{ 'https://api.apify.com/v2/key-value-stores/' + $json.defaultKeyValueStoreId + '/records/SUMMARY' }}"},[740,80]);
+add('Check summary','n8n-nodes-base.code',2,{jsCode:"const s=$input.first().json; if(s.schemaVersion!==1||s.demo!==false||s.builtInSource!=='Jobicy'||!Number.isSafeInteger(s.alerts)||s.alerts<0)throw Error('Invalid summary'); return [{json:s}];"},[980,80]);
+http('Read decisions',{url:"={{ 'https://api.apify.com/v2/datasets/' + $('Check successful run').first().json.defaultDatasetId + '/items' }}",sendQuery:true,queryParameters:{parameters:[{name:'format',value:'json'},{name:'limit',value:'101'}]},options:{response:{response:{fullResponse:true,responseFormat:'json'}}}},[1220,80]);
+add('Build digest','n8n-nodes-base.code',2,{jsCode:logic+"\nconst result=digest($('Check summary').first().json,$input.first().json.body); return result.total ? [{json:result}] : [];"},[1460,80]);
+add('Setup and limits','n8n-nodes-base.stickyNote',1,{content:'## Remote job alerts | KioLabs\n1. Select your own Apify Header Auth credential in the three HTTP nodes.\n2. Edit the country in Run Actor.\n3. Run manually first (baseline is silent).\n4. Review the cost and activate only when ready.\nNo automatic retries. Add your own notification node and persistent deduplication.\nhttps://apify.com/kiolabs/remote-job-match-alerts',height:310,width:470},[200,-330]);
+for(const [a,b] of [['Manual trigger','Run Actor'],['Every 8 hours','Run Actor'],['Run Actor','Check successful run'],['Check successful run','Read summary'],['Read summary','Check summary'],['Check summary','Read decisions'],['Read decisions','Build digest']])link(a,b);
+const workflow={name:'Remote job alerts by country - Apify and n8n',nodes,connections,active:false,settings:{executionOrder:'v1'},pinData:{}};
+fs.writeFileSync('remote-job-alerts.n8n.json',JSON.stringify(workflow,null,2)+'\n');
+

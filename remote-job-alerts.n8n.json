@@ -1,0 +1,287 @@
+{
+  "name": "Remote job alerts by country - Apify and n8n",
+  "nodes": [
+    {
+      "id": "1c78d36c-2fa1-4166-9f61-c67b7bc3464e",
+      "name": "Manual trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "342029b2-5705-4f93-91ad-6c0e3b0dfe76",
+      "name": "Every 8 hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 8
+            }
+          ]
+        }
+      },
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "id": "de9a9bcc-a876-4fa7-8b8c-0ad37402130b",
+      "name": "Run Actor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/kiolabs~remote-job-match-alerts/runs",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "waitForFinish",
+              "value": "60"
+            },
+            {
+              "name": "timeout",
+              "value": "60"
+            },
+            {
+              "name": "memory",
+              "value": "512"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "0.05"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"builtInSource\": true,\n  \"country\": \"BG\"\n}",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        260,
+        80
+      ]
+    },
+    {
+      "id": "e6bfba73-30f0-46fd-9248-660dd8a3b22f",
+      "name": "Check successful run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const r=$input.first().json.data; if(r?.status!=='SUCCEEDED')throw Error('Actor not successful; inspect the run in Apify, do not auto-retry'); for(const k of ['defaultDatasetId','defaultKeyValueStoreId'])if(typeof r[k]!=='string'||!/^[A-Za-z0-9]{1,64}$/.test(r[k]))throw Error('Invalid storage ID'); return [{json:{defaultDatasetId:r.defaultDatasetId,defaultKeyValueStoreId:r.defaultKeyValueStoreId}}];"
+      },
+      "position": [
+        500,
+        80
+      ]
+    },
+    {
+      "id": "cdd6f64c-1fa9-48ca-b669-d8ad98d820a8",
+      "name": "Read summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "url": "={{ 'https://api.apify.com/v2/key-value-stores/' + $json.defaultKeyValueStoreId + '/records/SUMMARY' }}",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        740,
+        80
+      ]
+    },
+    {
+      "id": "de3cabb5-30ec-4994-9c27-4f91f897f56c",
+      "name": "Check summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const s=$input.first().json; if(s.schemaVersion!==1||s.demo!==false||s.builtInSource!=='Jobicy'||!Number.isSafeInteger(s.alerts)||s.alerts<0)throw Error('Invalid summary'); return [{json:s}];"
+      },
+      "position": [
+        980,
+        80
+      ]
+    },
+    {
+      "id": "11a283c3-7100-415b-9293-17631f204479",
+      "name": "Read decisions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "url": "={{ 'https://api.apify.com/v2/datasets/' + $('Check successful run').first().json.defaultDatasetId + '/items' }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "limit",
+              "value": "101"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "position": [
+        1220,
+        80
+      ]
+    },
+    {
+      "id": "28e126e9-2ddc-403c-9786-ca4f3f261450",
+      "name": "Build digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function digest(summary, rows) {\n if (summary?.schemaVersion !== 1 || summary.demo !== false || summary.builtInSource !== 'Jobicy') throw Error('Unexpected or demo summary');\n if (!Number.isSafeInteger(summary.alerts) || summary.alerts < 0 || !Array.isArray(rows) || rows.length > 100) throw Error('Invalid result');\n const seen = new Set(), matches=[];\n const clean = x=>String(x??'').replace(/[\\r\\n\\u0000-\\u001f\\u007f]/g,' ').slice(0,200);\n for (const row of rows) {\n  if(row?.notify!==true)continue;\n  if(row.eligibility!=='in'||!['NEW_MATCH','NOW_MATCHES'].includes(row.status)||typeof row.notificationKey!=='string'||!/^[a-f0-9]{64}$/.test(row.notificationKey)||seen.has(row.notificationKey))throw Error('Invalid or duplicate notification');\n  let u; try{u=new URL(row.url)}catch{throw Error('Invalid listing URL')}\n  if(u.origin!=='https://jobicy.com'||!u.pathname.startsWith('/jobs/')||u.username||u.password)throw Error('Unexpected listing URL');\n  seen.add(row.notificationKey); matches.push({notificationKey:row.notificationKey,title:clean(row.title),company:clean(row.company),status:row.status,url:u.href});\n }\n if(matches.length!==summary.alerts)throw Error('Summary does not match rows');\n const top=matches.slice(0,10);\n return {total:matches.length,shown:top.length,matches:top,text:top.length?'New remote job matches: '+matches.length+'\\n\\n'+top.map(r=>r.title+' — '+r.company+'\\n'+r.url).join('\\n\\n')+'\\n\\nSource: Jobicy via KioLabs. Verify eligibility on the original listing.':'No new confirmed matches.'};\n}\n\r\n\nconst result=digest($('Check summary').first().json,$input.first().json.body); return result.total ? [{json:result}] : [];"
+      },
+      "position": [
+        1460,
+        80
+      ]
+    },
+    {
+      "id": "60266129-7000-493b-9b6b-3815aef5b664",
+      "name": "Setup and limits",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Remote job alerts | KioLabs\n1. Select your own Apify Header Auth credential in the three HTTP nodes.\n2. Edit the country in Run Actor.\n3. Run manually first (baseline is silent).\n4. Review the cost and activate only when ready.\nNo automatic retries. Add your own notification node and persistent deduplication.\nhttps://apify.com/kiolabs/remote-job-match-alerts",
+        "height": 310,
+        "width": 470
+      },
+      "position": [
+        200,
+        -330
+      ]
+    }
+  ],
+  "connections": {
+    "Manual trigger": {
+      "main": [
+        [
+          {
+            "node": "Run Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 8 hours": {
+      "main": [
+        [
+          {
+            "node": "Run Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Actor": {
+      "main": [
+        [
+          {
+            "node": "Check successful run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check successful run": {
+      "main": [
+        [
+          {
+            "node": "Read summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read summary": {
+      "main": [
+        [
+          {
+            "node": "Check summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check summary": {
+      "main": [
+        [
+          {
+            "node": "Read decisions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read decisions": {
+      "main": [
+        [
+          {
+            "node": "Build digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
