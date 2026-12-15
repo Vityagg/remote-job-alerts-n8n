@@ -32,7 +32,7 @@ Jobicy supplies up to 100 recent listings, not every active opening. Missing lis
 
 ## Validation
 
-The workflow's JSON structure and decision logic are checked offline using synthetic fixtures. A live n8n import and end-to-end execution with a user's credentials have not yet been performed. The Actor itself has been tested on Apify. No automatic retries are enabled; if a run times out or fails, inspect it in Apify before retrying.
+The exported workflow was imported and executed in n8n 2.50.12 on Node.js 24 using a local mock Apify API and synthetic Header Auth credential. Confirmed: matching job creates a digest, baseline creates no output, failed run stops before reading storage. The production Apify Actor was cloud-tested separately; a real end-to-end n8n run using customer credentials is not yet verified. The Actor itself has been tested on Apify. No automatic retries are enabled; if a run times out or fails, inspect it in Apify before retrying.
 
 Official references: [n8n import](https://docs.n8n.io/workflows/export-import/), [Apify Run Actor](https://docs.apify.com/api/v2/actors-runs-post), [Jobicy feed](https://jobicy.com/jobs-rss-feed).
 
