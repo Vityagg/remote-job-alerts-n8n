@@ -12,7 +12,7 @@ A job can become relevant without changing its ID: for example, a remote role ma
 
 ## Import and configure
 
-1. Download `remote-job-alerts.n8n.json` and import it into your own n8n instance using Import from File.
+1. [Download the workflow JSON](https://raw.githubusercontent.com/Vityagg/remote-job-alerts-n8n/main/remote-job-alerts.n8n.json) and import it into your own n8n instance using Import from File.
 2. Create an HTTP Header Auth credential in n8n: header name `Authorization`, value `Bearer YOUR_APIFY_TOKEN`. Use your own appropriately scoped token. Select the same credential in all three HTTP Request nodes. Do not put tokens in the workflow JSON.
 3. Edit the JSON body in **Run Actor**: set `country` to your two-letter country and optionally `keyword` to a job title substring. Keep settings identical between runs. Change the profile deliberately if you need a new baseline.
 4. Execute manually first. The initial run establishes history and returns no new-match alerts. To see current matches, use the Actor's Job decisions view and filter eligibility=in.
