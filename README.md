@@ -4,7 +4,7 @@ A remote job changes from **US only** to **Europe**. The job ID stays the same. 
 
 [![Example of a remote job that moves above the salary floor and alerts once](salary-change.svg)](https://kiolabs-job-alerts.branchingheath17.chatgpt.site/?utm_source=github&utm_medium=readme&utm_campaign=salary)
 
-**[Try the interactive demo and cost calculator](https://kiolabs-job-alerts.branchingheath17.chatgpt.site/?utm_source=github&utm_medium=readme&utm_campaign=demo)** · **[Try the free Excel preview](https://raw.githubusercontent.com/Vityagg/remote-job-alerts-n8n/main/job-shortlist.n8n.json)** · **[Open the live monitor on Apify](https://apify.com/kiolabs/remote-job-match-alerts?utm_source=github&utm_medium=readme&utm_campaign=shortlist)** · [82-second explainer](https://youtu.be/wgGz0_nRPfY)
+**[Try the interactive demo and cost calculator](https://kiolabs-job-alerts.branchingheath17.chatgpt.site/?utm_source=github&utm_medium=readme&utm_campaign=demo)** · **[Try the free Excel preview](https://raw.githubusercontent.com/Vityagg/remote-job-alerts-n8n/main/job-shortlist.n8n.json)** · **[Import live alerts + Excel](#one-import-for-excel-and-change-alerts)** · **[Open the live monitor on Apify](https://apify.com/kiolabs/remote-job-match-alerts?utm_source=github&utm_medium=readme&utm_campaign=shortlist)** · [82-second explainer](https://youtu.be/wgGz0_nRPfY)
 
 KioLabs builds the paid Apify Actor and maintains these free workflows. The preview runs inside your n8n instance with fictional data, no credentials and no external requests. Live monitoring uses billed Actor events. Check your own n8n plan before running workflows.
 
@@ -39,25 +39,29 @@ The sample produces three rows and zero alerts. A baseline can be useful even wh
 
 Leave dataset fields empty. At 512 MB, 100 decisions cost **$0.031** in Actor events. Set **Max cost per run** to $0.05 in Run options. Review pricing before starting. Check **Job decisions** for `eligibility = in` and inspect `REVIEW` separately. No additional job scraper or LLM key is required.
 
-## Automate repeat checks with n8n
+## One import for Excel and change alerts
 
-1. [Download the workflow JSON](https://raw.githubusercontent.com/Vityagg/remote-job-alerts-n8n/main/remote-job-alerts.n8n.json) and import it into your own n8n instance using Import from File.
-2. Create an HTTP Header Auth credential in n8n with header name `Authorization`, value `Bearer YOUR_APIFY_TOKEN`. Use your own appropriately scoped token. Select the same credential in all three HTTP Request nodes. Do not put tokens in the workflow JSON.
-3. In the JSON body of **Run Actor**, set `country` to your two-letter country and optionally `keyword` to a job title substring. Keep settings identical between runs. Change the profile deliberately if you need a new baseline.
-4. To get an Excel file, add the optional branch below before running. Execute manually first. The initial run establishes history and returns no new-match alerts. Open **Read decisions → Output → JSON → body** to inspect today's jobs. **Check summary → alerts** can be zero on a successful run.
-5. The final node returns at most ten new-match candidates and a plain-text digest. Connect your own Telegram, email or Slack node if desired. Use the notification keys in persistent storage to prevent duplicate delivery when retrying. Do not connect more than one delivery system without planning deduplication.
-6. Only after reviewing the workflow, activate the eight-hour schedule. The workflow is exported inactive. Use one monitor per filter profile. Never run it more than once an hour, including failed requests.
-
-### Keep a workbook alongside the alerts
-
-Copy only **Prepare shortlist** and **Download Excel** from the preview into the live workflow. Connect **Read decisions** to **Prepare shortlist** as a second branch. Keep the existing connection to **Build digest**. This reuses the same response and adds no second Actor call. Do this before your first live run.
+**[Download the ready-to-import workflow](https://raw.githubusercontent.com/Vityagg/remote-job-alerts-n8n/main/alerts-with-excel.n8n.json)** or paste this address into **Import from URL** in a blank n8n workflow.
 
 ```text
-Read decisions ─┬─ Build digest → your optional notification channel
-                └─ Prepare shortlist → Download Excel
+https://raw.githubusercontent.com/Vityagg/remote-job-alerts-n8n/main/alerts-with-excel.n8n.json
 ```
 
-The workbook puts new alerts first, then current matches and cases to check. It includes canonical Jobicy URLs when present. It omits notification keys and other links. Download the file from the execution before your n8n retention window expires. Keep delivery on the digest branch so today's shortlist is not repeatedly sent as a new alert.
+1. Open **My filters** and enter your two-letter work country. The default is US. Leave both optional fields blank for a broad search. For a US role paying at least $100K, enter `100000` in **Minimum USD per year**. No JSON editing required.
+2. Create one n8n **Header Auth** credential with name `Authorization` and value `Bearer YOUR_APIFY_TOKEN`. Use a scoped token. Select this credential on **Run Actor**, **Read summary** and **Read decisions**. Keep the token out of the workflow file.
+3. Check [Apify pricing](https://apify.com/kiolabs/remote-job-match-alerts/pricing), then execute manually once. Open **Download Excel → Binary** to get the workbook. The first run establishes history, so an empty digest is expected.
+4. To receive alerts, connect your own email, Slack or Telegram node to **Build digest**. The digest shows at most ten candidates. Persist notification keys in your delivery system to avoid repeat sends on retries. Leave delivery disconnected if all you want is the file.
+5. The schedule starts disabled. Activate the eight-hour schedule only after reviewing the workbook and cost. Keep filters stable. Use one monitor per profile and leave at least one hour between attempts, including failures.
+
+| If you see | Next step |
+| --- | --- |
+| Current match | Check the original listing before applying. |
+| Check manually | Look at **Filter details** for missing geography, unclear pay or a different currency. |
+| New alert | Compare **Status** and **Reason** to see whether the job is new or has become eligible. |
+| No matches or reviews | Check title and salary filters and the coverage of the latest feed. |
+| Run error or timeout | Inspect the run in Apify first. The workflow does not retry automatically. |
+
+Both outputs reuse a single Actor run. A workbook can include current matches even when no new alerts qualify. Download it before n8n removes execution data. For existing digest-only installations, the [original template](https://raw.githubusercontent.com/Vityagg/remote-job-alerts-n8n/main/remote-job-alerts.n8n.json) remains available. Do not schedule both for the same profile.
 
 [Technical tutorial on comparing job IDs](https://dev.to/kola_pepsi_3e2e4d1821a3f3/remote-job-alerts-why-comparing-job-ids-is-not-enough-3p63)
 
@@ -69,13 +73,12 @@ Jobicy supplies up to 100 recent listings, not every active opening. Missing lis
 
 ## Validation
 
-The preview was executed in n8n 2.50.12 with Node.js 24. The generated workbook was checked for three expected rows. Run both test files locally with `node --test workflow.test.mjs shortlist.test.mjs`.
+The preview was executed in n8n 2.50.12 with Node.js 24. The generated workbook was checked for three expected rows. Run the checks locally with `node --test workflow.test.mjs shortlist.test.mjs alerts-with-excel.test.mjs`.
 
-The live workflow was imported and executed in n8n 2.50.12 on Node.js 24 using a local mock Apify API and synthetic Header Auth credential. A matching job produced a digest. The baseline produced no digest. A failed run stopped before reading storage. The production Apify Actor was cloud-tested separately. A real end-to-end n8n run using customer credentials is not yet verified. No automatic retries are enabled. If a run times out or fails, inspect it in Apify before retrying.
+Both live templates were imported and executed in n8n 2.50.12 on Node.js 24 using a local mock Apify API and synthetic Header Auth credential. A matching job produced a digest. The baseline produced no digest. The combined template generated workbooks with filter details in both cases, with one run request per execution. A failed run stopped before reading storage. The production Apify Actor was cloud-tested separately. A real end-to-end n8n run using customer credentials is not yet verified. No automatic retries are enabled. If a run times out or fails, inspect it in Apify before retrying.
 
 ## Official references
 
 [n8n import](https://docs.n8n.io/workflows/export-import/), [Apify Run Actor](https://docs.apify.com/api/v2/actors-runs-post), [Jobicy feed](https://jobicy.com/jobs-rss-feed).
 
 Questions and bug reports are welcome through this repository's Issues tab. Please do not include tokens, private job data or personal information.
-

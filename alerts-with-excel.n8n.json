@@ -1,0 +1,470 @@
+{
+  "name": "Remote job shortlist and change alerts in Excel | KioLabs",
+  "nodes": [
+    {
+      "id": "1c78d36c-2fa1-4166-9f61-c67b7bc3464e",
+      "name": "Manual trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "342029b2-5705-4f93-91ad-6c0e3b0dfe76",
+      "name": "Every 8 hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 8
+            }
+          ]
+        }
+      },
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "id": "de9a9bcc-a876-4fa7-8b8c-0ad37402130b",
+      "name": "Run Actor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/kiolabs~remote-job-match-alerts/runs",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "waitForFinish",
+              "value": "60"
+            },
+            {
+              "name": "timeout",
+              "value": "60"
+            },
+            {
+              "name": "memory",
+              "value": "512"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "0.05"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        700,
+        80
+      ]
+    },
+    {
+      "id": "e6bfba73-30f0-46fd-9248-660dd8a3b22f",
+      "name": "Check successful run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const r=$input.first().json.data; if(r?.status!=='SUCCEEDED')throw Error('Actor not successful; inspect the run in Apify, do not auto-retry'); for(const k of ['defaultDatasetId','defaultKeyValueStoreId'])if(typeof r[k]!=='string'||!/^[A-Za-z0-9]{1,64}$/.test(r[k]))throw Error('Invalid storage ID'); return [{json:{defaultDatasetId:r.defaultDatasetId,defaultKeyValueStoreId:r.defaultKeyValueStoreId}}];"
+      },
+      "position": [
+        940,
+        80
+      ]
+    },
+    {
+      "id": "cdd6f64c-1fa9-48ca-b669-d8ad98d820a8",
+      "name": "Read summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "url": "={{ 'https://api.apify.com/v2/key-value-stores/' + $json.defaultKeyValueStoreId + '/records/SUMMARY' }}",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        1180,
+        80
+      ]
+    },
+    {
+      "id": "de3cabb5-30ec-4994-9c27-4f91f897f56c",
+      "name": "Check summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const s=$input.first().json; if(s.schemaVersion!==1||s.demo!==false||s.builtInSource!=='Jobicy'||!Number.isSafeInteger(s.alerts)||s.alerts<0)throw Error('Invalid summary'); return [{json:s}];"
+      },
+      "position": [
+        1420,
+        80
+      ]
+    },
+    {
+      "id": "11a283c3-7100-415b-9293-17631f204479",
+      "name": "Read decisions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "url": "={{ 'https://api.apify.com/v2/datasets/' + $('Check successful run').first().json.defaultDatasetId + '/items' }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "limit",
+              "value": "101"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "position": [
+        1660,
+        80
+      ]
+    },
+    {
+      "id": "28e126e9-2ddc-403c-9786-ca4f3f261450",
+      "name": "Build digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function digest(summary, rows) {\n if (summary?.schemaVersion !== 1 || summary.demo !== false || summary.builtInSource !== 'Jobicy') throw Error('Unexpected or demo summary');\n if (!Number.isSafeInteger(summary.alerts) || summary.alerts < 0 || !Array.isArray(rows) || rows.length > 100) throw Error('Invalid result');\n const seen = new Set(), matches=[];\n const clean = x=>String(x??'').replace(/[\\r\\n\\u0000-\\u001f\\u007f]/g,' ').slice(0,200);\n for (const row of rows) {\n  if(row?.notify!==true)continue;\n  if(row.eligibility!=='in'||!['NEW_MATCH','NOW_MATCHES'].includes(row.status)||typeof row.notificationKey!=='string'||!/^[a-f0-9]{64}$/.test(row.notificationKey)||seen.has(row.notificationKey))throw Error('Invalid or duplicate notification');\n  if(typeof row.url!=='string'||row.url.length>2048||!/^https:\\/\\/jobicy\\.com\\/jobs\\/[0-9]+(?:-(?:[A-Za-z0-9._~-]|%[89A-Fa-f][0-9A-Fa-f])+)?\\/?$/.test(row.url))throw Error('Invalid listing URL');\n  seen.add(row.notificationKey); matches.push({notificationKey:row.notificationKey,title:clean(row.title),company:clean(row.company),status:row.status,url:row.url});\n }\n if(matches.length!==summary.alerts)throw Error('Summary does not match rows');\n const top=matches.slice(0,10);\n return {total:matches.length,shown:top.length,matches:top,text:top.length?'New remote job matches: '+matches.length+'\\n\\n'+top.map(r=>r.title+' — '+r.company+'\\n'+r.url).join('\\n\\n')+'\\n\\nSource: Jobicy via KioLabs. Verify eligibility on the original listing.':'No new confirmed matches.'};\n}\n\r\n\nconst result=digest($('Check summary').first().json,$input.first().json.body); return result.total ? [{json:result}] : [];"
+      },
+      "position": [
+        1900,
+        80
+      ]
+    },
+    {
+      "id": "60266129-7000-493b-9b6b-3815aef5b664",
+      "name": "Setup and limits",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## 1 · Set up once\n**My filters** → enter your work country (US, GB, BG …). Leave both optional fields empty for the widest search, or type a title phrase and/or yearly USD floor (100000). Keep values consistent across runs.\n\nIn n8n create a **Header Auth** credential. Header name **Authorization**, value **Bearer YOUR_APIFY_TOKEN**. Choose this credential on all three HTTP nodes. Keep secrets out of the workflow.\n\nTest manually first. A full 100-job check costs $0.031 at 512 MB. Only activate the eight-hour schedule after reviewing the results and [pricing](https://apify.com/kiolabs/remote-job-match-alerts/pricing). Use a single workflow per profile.",
+        "width": 880,
+        "height": 350,
+        "color": 7
+      },
+      "position": [
+        -10,
+        -360
+      ]
+    },
+    {
+      "id": "24a6c74f-0ebd-4510-8f78-0597bbea65cd",
+      "name": "Run and verify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        950,
+        -245
+      ],
+      "parameters": {
+        "content": "## Run and verify\nStart the Actor with a $0.05 run cap. Wait up to 60 seconds. Stop if the run has not succeeded; inspect Apify before retrying. Do not retry more often than hourly.",
+        "width": 440,
+        "height": 240,
+        "color": 5
+      }
+    },
+    {
+      "id": "246ca149-eeb8-4321-a95c-0ab1b5dd5260",
+      "name": "Validate source results",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        -245
+      ],
+      "parameters": {
+        "content": "## Validate source results\nCheck the SUMMARY record and retrieve decisions. Jobicy supplies up to 100 recent listings, not all jobs. A missing job does not mean it closed.",
+        "width": 440,
+        "height": 240,
+        "color": 5
+      }
+    },
+    {
+      "id": "4376c89c-7664-470b-80b7-6ea1c6b65fb8",
+      "name": "Deliver only new matches",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1890,
+        -245
+      ],
+      "parameters": {
+        "content": "## 3 · Alerts\nOnly new or newly eligible jobs reach the digest. A first run has no alerts. Later, connect your own delivery here. Use notification keys for duplicate protection across retries.",
+        "width": 440,
+        "height": 240,
+        "color": 5
+      }
+    },
+    {
+      "id": "d27eb474-a573-46e8-9819-d676e57a0901",
+      "name": "My filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        80
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "Work country",
+              "value": "US",
+              "type": "string",
+              "id": "d27eb474-a573-46e8-9819-d676e57a0902"
+            },
+            {
+              "name": "Title contains",
+              "value": "",
+              "type": "string",
+              "id": "d27eb474-a573-46e8-9819-d676e57a0903"
+            },
+            {
+              "name": "Minimum USD per year",
+              "value": "",
+              "type": "string",
+              "id": "d27eb474-a573-46e8-9819-d676e57a0904"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d27eb474-a573-46e8-9819-d676e57a0905",
+      "name": "Validate filters",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        80
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all();\nif (rows.length !== 1) throw Error('Use one profile per run.');\nconst values = rows[0].json;\nconst get = key => String(values[key] ?? '').trim();\nconst country = get('Work country').toUpperCase();\nconst keyword = get('Title contains');\nconst amount = get('Minimum USD per year');\nif (!/^[A-Z]{2}$/.test(country) || ['EU','UK','WW'].includes(country)) throw Error('In My filters, set a two-letter work country such as US, GB or BG.');\nif (keyword.length > 300) throw Error('Shorten Title contains to 300 characters or fewer.');\nif (amount && !/^[1-9][0-9]{0,8}$/.test(amount)) throw Error('Use digits only for annual US dollars, e.g. 100000, or leave empty.');\nconst body = {builtInSource: true, country};\nif (keyword) body.keyword = keyword;\nif (amount) Object.assign(body, {minSalary: Number(amount), currency: 'USD', period: 'year'});\nreturn [{json: body}];"
+      }
+    },
+    {
+      "id": "5d237e31-657b-4ee7-81a2-2328edacec42",
+      "name": "Prepare shortlist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        350
+      ],
+      "parameters": {
+        "jsCode": "// Input: the full n8n HTTP response from Read decisions, or one decision per item.\n// This is a review sheet. Keep alert delivery on the separate Build digest branch.\nconst items = $input.all().map(x => x.json);\nconst rows = items.length === 1 && Array.isArray(items[0]?.body) ? items[0].body : items;\nif (rows.length > 1000) throw Error('Expected at most 1,000 decisions. Check pagination.');\nconst clean = v => {\n  const s = typeof v === 'string' ? v.replace(/[\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]/g, ' ').trim().slice(0, 360) : '';\n  return /^[=+@\\-]/.test(s) ? \"'\" + s : s;\n};\nconst result = [];\nconst rank = { 'New alert': 0, 'Current match': 1, 'Check manually': 2 };\nfor (const r of rows) {\n  if (!r || !['in','out','unknown'].includes(r.eligibility) ||\n      !['BASELINE','NEW_MATCH','NOW_MATCHES','UNCHANGED','NO_MATCH','NO_LONGER_MATCHES','REVIEW'].includes(r.status) ||\n      typeof r.notify !== 'boolean') throw Error('Expected complete job decisions with eligibility, status and notify.');\n  if (r.notify && (r.eligibility !== 'in' || !['NEW_MATCH','NOW_MATCHES'].includes(r.status))) throw Error('Inconsistent alert. Inspect the original decision.');\n  const review = r.status === 'REVIEW' || r.eligibility === 'unknown';\n  if (!review && r.eligibility === 'out') continue;\n  const bucket = review ? 'Check manually' : r.notify ? 'New alert' : 'Current match';\n  const link = typeof r.url === 'string' && r.url.length <= 2048 &&\n    /^https:\\/\\/jobicy\\.com\\/jobs\\/[0-9]+(?:-(?:[A-Za-z0-9._~-]|%[89A-Fa-f][0-9A-Fa-f])+)?\\/?$/.test(r.url) ? r.url : '';\n  result.push({\n    Bucket: bucket, Role: clean(r.title), Company: clean(r.company),\n    Coverage: Array.isArray(r.countries) ? clean(r.countries.map(clean).join(', ')) : '',\n    Status: r.status, Reason: clean(r.reason), 'Filter details': clean(r.fitDetail), 'Jobicy URL': link,\n    'My next step': review ? 'Check restrictions' : 'Read original listing'\n  });\n}\nresult.sort((a, b) => rank[a.Bucket] - rank[b.Bucket]);\nif (!result.length) result.push({Bucket: 'No matches or reviews', Role: '', Company: '', Coverage: '', Status: '', Reason: 'Decisions received: ' + rows.length, 'Filter details': '', 'Jobicy URL': '', 'My next step': 'Check filters and feed coverage'});\nreturn result.map(json => ({json}));"
+      }
+    },
+    {
+      "id": "5d237e31-657b-4ee7-81a2-2328edacec43",
+      "name": "Download Excel",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        2160,
+        350
+      ],
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "remote-job-shortlist.xlsx",
+          "sheetName": "Shortlist",
+          "headerRow": true
+        }
+      }
+    },
+    {
+      "id": "d27eb474-a573-46e8-9819-d676e57a0906",
+      "name": "Read the shortlist",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        550
+      ],
+      "parameters": {
+        "width": 580,
+        "height": 235,
+        "color": 4,
+        "content": "## 4 · Today's shortlist\n**Download Excel → Binary** gives you a workbook even on day one. It includes current matches and cases to check, with filter details. Open each original job to confirm location and pay. This branch reuses the same response, with no second Actor run.\n\n[Examples and troubleshooting](https://github.com/Vityagg/remote-job-alerts-n8n)"
+      }
+    }
+  ],
+  "connections": {
+    "Manual trigger": {
+      "main": [
+        [
+          {
+            "node": "My filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 8 hours": {
+      "main": [
+        [
+          {
+            "node": "My filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Actor": {
+      "main": [
+        [
+          {
+            "node": "Check successful run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check successful run": {
+      "main": [
+        [
+          {
+            "node": "Read summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read summary": {
+      "main": [
+        [
+          {
+            "node": "Check summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check summary": {
+      "main": [
+        [
+          {
+            "node": "Read decisions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read decisions": {
+      "main": [
+        [
+          {
+            "node": "Build digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare shortlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "My filters": {
+      "main": [
+        [
+          {
+            "node": "Validate filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate filters": {
+      "main": [
+        [
+          {
+            "node": "Run Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare shortlist": {
+      "main": [
+        [
+          {
+            "node": "Download Excel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
