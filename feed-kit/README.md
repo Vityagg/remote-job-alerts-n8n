@@ -2,6 +2,8 @@
 
 Two familiar jobs just became eligible. One opened to Europe and another raised its salary floor. A third job appeared for the first time. This n8n workflow puts all three in one Excel file and holds a fourth job for a location check.
 
+**Need real listings first?** [Open the Jobicy newsletter preset on Apify](https://apify.com/kiolabs/remote-job-match-alerts/examples/monitor-remote-engineering-jobs-for-a-newsletter?utm_source=github&utm_medium=feed_kit&utm_campaign=editor). The preset checks titles for *engineer*. On the first run, open **Job decisions** and filter **eligibility** to **in**. On later successful runs, review **notify** set to **true**. A 100-row check costs $0.031 in Actor events at 512 MB. The preset does not send emails. Use the offline fixture below to try the workflow without an Apify run.
+
 ## Try it without credentials
 
 Save [feed-review.n8n.json](feed-review.n8n.json). In a blank n8n workflow, choose **Import from File**, then **Execute workflow**. The manual example uses [six fictional listings](https://github.com/Vityagg/remote-job-alerts-n8n/tree/main/newsletter) with synthetic keys and summary metadata. It makes no external calls, runs no Actor and sends nothing.

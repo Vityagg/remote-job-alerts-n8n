@@ -17,6 +17,8 @@ KioLabs builds the paid Apify Actor and maintains these free workflows. The prev
 | What you have | What to open | What you get |
 | --- | --- | --- |
 | A few minutes, no credentials | [Offline Excel preview](#try-it-with-four-example-jobs) | Three sample rows from four fictional jobs |
+| Just want to see what changes? | [One-row Apify example](https://apify.com/kiolabs/remote-job-match-alerts/examples/test-remote-job-alerts-when-hiring-countries-change?utm_source=github&utm_medium=readme&utm_campaign=country_change) | Same ID, new country. Expect NOW_MATCHES. One billed example costs $0.0013 at 512 MB. |
+| A newsletter without a feed | [Engineering jobs preset](https://apify.com/kiolabs/remote-job-match-alerts/examples/monitor-remote-engineering-jobs-for-a-newsletter?utm_source=github&utm_medium=readme&utm_campaign=editor) | Review current matches, then shortlist changes on the next check. Up to $0.031 per 100-job run at 512 MB. |
 | No job source yet | [Ready-to-import n8n monitor](#one-import-for-excel-and-change-alerts) | Jobicy listings, Excel and an optional change digest |
 | A job board or newsletter feed | [Editor shortlist + daily counts](feed-kit/) | A manual review queue, a workbook of candidates and one summary per snapshot |
 | An AI agent with Apify MCP | [Remote job match skill](skills/remote-job-match-alerts/SKILL.md) | Direct discovery by Actor ID, cost checks and output reconciliation |
