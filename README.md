@@ -8,6 +8,10 @@ A remote job changes from **US only** to **Europe**. The job ID stays the same. 
 
 KioLabs builds the paid Apify Actor and maintains these free workflows. The preview runs inside your n8n instance with fictional data, no credentials and no external requests. Live monitoring uses billed Actor events. Check your own n8n plan before running workflows.
 
+**[Download the sample workbook](https://kiolabs-job-alerts.branchingheath17.chatgpt.site/sample-shortlist.xlsx)** · [See the 20-second walkthrough](https://kiolabs-job-alerts.branchingheath17.chatgpt.site/#results)
+
+**Already collect jobs for a newsletter?** [Compare two snapshots and see which three jobs belong in the next issue](newsletter/). Two of the three were already in the feed. Try the files and inspect the decisions without running Apify.
+
 ## Try it with four example jobs
 
 In n8n, create a blank workflow. Use **Import from URL** with the link below, or save the JSON and choose **Import from File**.

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "101",
+    "title": "Product Designer",
+    "company": "Fictional studio 101",
+    "remote": true,
+    "location": "Europe",
+    "salaryMin": 110000,
+    "salaryMax": 145000,
+    "salaryCurrency": "USD",
+    "salaryPeriod": "yearly",
+    "url": "https://example.org/jobs/101"
+  },
+  {
+    "id": "102",
+    "title": "Data Analyst",
+    "company": "Fictional studio 102",
+    "remote": true,
+    "location": "Europe",
+    "salaryMin": 105000,
+    "salaryMax": 145000,
+    "salaryCurrency": "USD",
+    "salaryPeriod": "yearly",
+    "url": "https://example.org/jobs/102"
+  },
+  {
+    "id": "103",
+    "title": "Technical Writer",
+    "company": "Fictional studio 103",
+    "remote": true,
+    "location": "",
+    "salaryMin": 101000,
+    "salaryMax": 145000,
+    "salaryCurrency": "USD",
+    "salaryPeriod": "yearly",
+    "url": "https://example.org/jobs/103"
+  },
+  {
+    "id": "104",
+    "title": "Backend Developer",
+    "company": "Fictional studio 104",
+    "remote": true,
+    "location": "Europe",
+    "salaryMin": 108000,
+    "salaryMax": 145000,
+    "salaryCurrency": "USD",
+    "salaryPeriod": "yearly",
+    "url": "https://example.org/jobs/104"
+  },
+  {
+    "id": "105",
+    "title": "Design Lead",
+    "company": "Fictional studio 105",
+    "remote": true,
+    "location": "US Only",
+    "salaryMin": 110000,
+    "salaryMax": 145000,
+    "salaryCurrency": "USD",
+    "salaryPeriod": "yearly",
+    "url": "https://example.org/jobs/105"
+  },
+  {
+    "id": "106",
+    "title": "UX Researcher",
+    "company": "Fictional studio 106",
+    "remote": true,
+    "location": "EU",
+    "salaryMin": 115000,
+    "salaryMax": 145000,
+    "salaryCurrency": "USD",
+    "salaryPeriod": "yearly",
+    "url": "https://example.org/jobs/106"
+  }
+]

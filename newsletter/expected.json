@@ -1,0 +1,173 @@
+[
+  {
+    "alerts": 0,
+    "decisions": [
+      {
+        "id": "101",
+        "status": "BASELINE",
+        "eligibility": "out",
+        "notify": false,
+        "filterIssues": [
+          "COUNTRY_EXCLUDED"
+        ],
+        "changes": []
+      },
+      {
+        "id": "102",
+        "status": "BASELINE",
+        "eligibility": "out",
+        "notify": false,
+        "filterIssues": [
+          "PAY_BELOW_MINIMUM"
+        ],
+        "changes": []
+      },
+      {
+        "id": "103",
+        "status": "BASELINE",
+        "eligibility": "in",
+        "notify": false,
+        "filterIssues": [],
+        "changes": []
+      },
+      {
+        "id": "104",
+        "status": "BASELINE",
+        "eligibility": "in",
+        "notify": false,
+        "filterIssues": [],
+        "changes": []
+      },
+      {
+        "id": "105",
+        "status": "BASELINE",
+        "eligibility": "in",
+        "notify": false,
+        "filterIssues": [],
+        "changes": []
+      }
+    ]
+  },
+  {
+    "alerts": 3,
+    "decisions": [
+      {
+        "id": "101",
+        "status": "NOW_MATCHES",
+        "eligibility": "in",
+        "notify": true,
+        "filterIssues": [],
+        "changes": [
+          "countries: US → EUROPE"
+        ]
+      },
+      {
+        "id": "102",
+        "status": "NOW_MATCHES",
+        "eligibility": "in",
+        "notify": true,
+        "filterIssues": [],
+        "changes": [
+          "salary: 85000 USD/year → 105000 USD/year"
+        ]
+      },
+      {
+        "id": "103",
+        "status": "REVIEW",
+        "eligibility": "unknown",
+        "notify": false,
+        "filterIssues": [
+          "COUNTRY_UNCONFIRMED"
+        ],
+        "changes": [
+          "countries: EUROPE → ?"
+        ]
+      },
+      {
+        "id": "104",
+        "status": "UNCHANGED",
+        "eligibility": "in",
+        "notify": false,
+        "filterIssues": [],
+        "changes": []
+      },
+      {
+        "id": "105",
+        "status": "NO_LONGER_MATCHES",
+        "eligibility": "out",
+        "notify": false,
+        "filterIssues": [
+          "COUNTRY_EXCLUDED"
+        ],
+        "changes": [
+          "countries: EUROPE → US"
+        ]
+      },
+      {
+        "id": "106",
+        "status": "NEW_MATCH",
+        "eligibility": "in",
+        "notify": true,
+        "filterIssues": [],
+        "changes": []
+      }
+    ]
+  },
+  {
+    "alerts": 0,
+    "decisions": [
+      {
+        "id": "101",
+        "status": "UNCHANGED",
+        "eligibility": "in",
+        "notify": false,
+        "filterIssues": [],
+        "changes": []
+      },
+      {
+        "id": "102",
+        "status": "UNCHANGED",
+        "eligibility": "in",
+        "notify": false,
+        "filterIssues": [],
+        "changes": []
+      },
+      {
+        "id": "103",
+        "status": "REVIEW",
+        "eligibility": "unknown",
+        "notify": false,
+        "filterIssues": [
+          "COUNTRY_UNCONFIRMED"
+        ],
+        "changes": []
+      },
+      {
+        "id": "104",
+        "status": "UNCHANGED",
+        "eligibility": "in",
+        "notify": false,
+        "filterIssues": [],
+        "changes": []
+      },
+      {
+        "id": "105",
+        "status": "UNCHANGED",
+        "eligibility": "out",
+        "notify": false,
+        "filterIssues": [
+          "COUNTRY_EXCLUDED"
+        ],
+        "changes": []
+      },
+      {
+        "id": "106",
+        "status": "UNCHANGED",
+        "eligibility": "in",
+        "notify": false,
+        "filterIssues": [],
+        "changes": []
+      }
+    ]
+  }
+]
