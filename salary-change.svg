@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="340" viewBox="0 0 1040 340" role="img" aria-labelledby="title detail">
+<title id="title">Same job. New match.</title><desc id="detail">A US job below the annual salary minimum of $100,000 now pays $105,000. It triggers one alert. An unchanged repeat is quiet. Example only.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0b2137"/><stop offset="1" stop-color="#10374a"/></linearGradient><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#54f4cc" stop-opacity=".26"/><stop offset="1" stop-color="#54f4cc" stop-opacity="0"/></linearGradient></defs>
+<rect width="1040" height="340" rx="22" fill="url(#bg)"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#ffffff"><g font-size="17" font-weight="700" letter-spacing="2"><circle cx="53" cy="52" r="6" fill="#ffb553"/><text x="69" y="58" fill="#61f0cd">KIOLABS</text></g>
+<g font-size="52" font-weight="700" letter-spacing="-2"><text x="45" y="130">Same job.</text><text x="45" y="185" fill="#61f0cd">New match.</text></g>
+<g font-size="19" fill="#d4e6f0"><text x="47" y="236">One salary change. One alert.</text><text x="47" y="266">No repeat on the next check.</text></g>
+<rect x="424" y="32" width="580" height="276" rx="17" fill="#091e32"/>
+<text x="455" y="72" font-size="21" font-weight="600">Product Designer · US</text><text x="972" y="70" font-size="16" text-anchor="end" fill="#adccda">Sample job #204</text>
+<path d="M458 240H580C615 240 630 159 665 159H972V284H458Z" fill="url(#fade)"/>
+<path d="M458 179H972" stroke="#90aebc" stroke-dasharray="4 5"/><text x="455" y="170" font-size="16" fill="#c0d5e0">$100K minimum</text>
+<path d="M458 240H580C615 240 630 159 665 159H972" fill="none" stroke="#5bf1cd" stroke-width="4"/>
+<circle cx="464" cy="240" r="6" fill="white"/><circle cx="716" cy="159" r="7" fill="#5bf1cd"/><circle cx="967" cy="159" r="6" fill="#5bf1cd"/>
+<g font-size="26" font-weight="700"><text x="456" y="222">$85K</text><text x="716" y="141" text-anchor="middle" fill="#5bf1cd">$105K</text><text x="974" y="141" text-anchor="end">$105K</text></g>
+<g font-size="17"><text x="455" y="279">Below minimum</text><text x="717" y="279" text-anchor="middle" fill="#5bf1cd">New match</text><text x="974" y="279" text-anchor="end">Unchanged</text></g></g></svg>

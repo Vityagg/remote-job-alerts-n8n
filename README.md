@@ -2,7 +2,9 @@
 
 A remote job changes from **US only** to **Europe**. The job ID stays the same. A monitor for Bulgaria should flag the change once. A second question matters on day one — which jobs already fit?
 
-**[Try the free Excel preview](https://raw.githubusercontent.com/Vityagg/remote-job-alerts-n8n/main/job-shortlist.n8n.json)** · **[Open the live monitor on Apify](https://apify.com/kiolabs/remote-job-match-alerts?utm_source=github&utm_medium=readme&utm_campaign=shortlist)** · [82-second explainer](https://youtu.be/wgGz0_nRPfY)
+[![Example of a remote job that moves above the salary floor and alerts once](salary-change.svg)](https://kiolabs-job-alerts.branchingheath17.chatgpt.site/?utm_source=github&utm_medium=readme&utm_campaign=salary)
+
+**[Try the interactive demo and cost calculator](https://kiolabs-job-alerts.branchingheath17.chatgpt.site/?utm_source=github&utm_medium=readme&utm_campaign=demo)** · **[Try the free Excel preview](https://raw.githubusercontent.com/Vityagg/remote-job-alerts-n8n/main/job-shortlist.n8n.json)** · **[Open the live monitor on Apify](https://apify.com/kiolabs/remote-job-match-alerts?utm_source=github&utm_medium=readme&utm_campaign=shortlist)** · [82-second explainer](https://youtu.be/wgGz0_nRPfY)
 
 KioLabs builds the paid Apify Actor and maintains these free workflows. The preview runs inside your n8n instance with fictional data, no credentials and no external requests. Live monitoring uses billed Actor events. Check your own n8n plan before running workflows.
 
@@ -26,6 +28,8 @@ Choose **Execute workflow**. Open **Download Excel → Binary** and download `re
 The sample produces three rows and zero alerts. A baseline can be useful even when there is nothing new to send.
 
 ## Get live jobs without configuring n8n
+
+**[US remote jobs from $100K per year](https://apify.com/kiolabs/remote-job-match-alerts/examples/find-us-remote-jobs-paying-at-least-100k-a-year?utm_source=github&utm_medium=readme&utm_campaign=us100k)** uses a salary floor. An advertised range of $85K–$130K falls short because its minimum is below $100K. If the floor rises to $105K, the same role can trigger `NOW_MATCHES`.
 
 [Open the preconfigured Bulgaria example](https://apify.com/kiolabs/remote-job-match-alerts/examples/find-remote-jobs-available-from-bulgaria?utm_source=github&utm_medium=readme&utm_campaign=first_run) or use the [Actor](https://apify.com/kiolabs/remote-job-match-alerts?utm_source=github&utm_medium=readme&utm_campaign=first_run) directly. Set your two-letter work country. In JSON mode, replace the whole input with the following and change `BG` as needed.
 
