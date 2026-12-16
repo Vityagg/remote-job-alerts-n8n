@@ -1,0 +1,133 @@
+{
+  "name": "Remote jobs to Excel - free n8n shortlist preview",
+  "nodes": [
+    {
+      "id": "5d237e31-657b-4ee7-81a2-2328edacec40",
+      "name": "Try the example",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5d237e31-657b-4ee7-81a2-2328edacec41",
+      "name": "Four sample decisions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Fictional decisions only. No live job listings, links or credentials.\nreturn [{json: {body: [\n  {title:'UX Designer', company:'Sample A', countries:['EUROPE'], eligibility:'in', status:'BASELINE', notify:false, reason:'Matches the initial profile'},\n  {title:'UX Researcher', company:'Sample B', countries:[], eligibility:'unknown', status:'REVIEW', notify:false, reason:'Work country not confirmed'},\n  {title:'UX Writer', company:'Sample C', countries:['US'], eligibility:'out', status:'BASELINE', notify:false, reason:'Outside the selected region'},\n  {title:'Product Designer', company:'Sample D', countries:['EUROPE'], eligibility:'in', status:'BASELINE', notify:false, reason:'Matches the initial profile'}\n]}}];"
+      }
+    },
+    {
+      "id": "5d237e31-657b-4ee7-81a2-2328edacec42",
+      "name": "Prepare shortlist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Input: the full n8n HTTP response from Read decisions, or one decision per item.\n// This is a review sheet. Keep alert delivery on the separate Build digest branch.\nconst items = $input.all().map(x => x.json);\nconst rows = items.length === 1 && Array.isArray(items[0]?.body) ? items[0].body : items;\nif (rows.length > 1000) throw Error('Expected at most 1,000 decisions. Check pagination.');\nconst clean = v => {\n  const s = typeof v === 'string' ? v.replace(/[\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]/g, ' ').trim().slice(0, 360) : '';\n  return /^[=+@\\-]/.test(s) ? \"'\" + s : s;\n};\nconst result = [];\nconst rank = { 'New alert': 0, 'Current match': 1, 'Check manually': 2 };\nfor (const r of rows) {\n  if (!r || !['in','out','unknown'].includes(r.eligibility) ||\n      !['BASELINE','NEW_MATCH','NOW_MATCHES','UNCHANGED','NO_MATCH','NO_LONGER_MATCHES','REVIEW'].includes(r.status) ||\n      typeof r.notify !== 'boolean') throw Error('Expected complete job decisions with eligibility, status and notify.');\n  if (r.notify && (r.eligibility !== 'in' || !['NEW_MATCH','NOW_MATCHES'].includes(r.status))) throw Error('Inconsistent alert. Inspect the original decision.');\n  const review = r.status === 'REVIEW' || r.eligibility === 'unknown';\n  if (!review && r.eligibility === 'out') continue;\n  const bucket = review ? 'Check manually' : r.notify ? 'New alert' : 'Current match';\n  const link = typeof r.url === 'string' && r.url.length <= 2048 &&\n    /^https:\\/\\/jobicy\\.com\\/jobs\\/[0-9]+(?:-(?:[A-Za-z0-9._~-]|%[89A-Fa-f][0-9A-Fa-f])+)?\\/?$/.test(r.url) ? r.url : '';\n  result.push({\n    Bucket: bucket, Role: clean(r.title), Company: clean(r.company),\n    Coverage: Array.isArray(r.countries) ? clean(r.countries.map(clean).join(', ')) : '',\n    Status: r.status, Reason: clean(r.reason), 'Jobicy URL': link,\n    'My next step': review ? 'Check restrictions' : 'Read original listing'\n  });\n}\nresult.sort((a, b) => rank[a.Bucket] - rank[b.Bucket]);\nif (!result.length) result.push({Bucket: 'No matches or reviews', Role: '', Company: '', Coverage: '', Status: '', Reason: 'Decisions received: ' + rows.length, 'Jobicy URL': '', 'My next step': 'Check filters and feed coverage'});\nreturn result.map(json => ({json}));"
+      }
+    },
+    {
+      "id": "5d237e31-657b-4ee7-81a2-2328edacec43",
+      "name": "Download Excel",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        760,
+        0
+      ],
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "remote-job-shortlist.xlsx",
+          "sheetName": "Shortlist",
+          "headerRow": true
+        }
+      }
+    },
+    {
+      "id": "5d237e31-657b-4ee7-81a2-2328edacec44",
+      "name": "Preview without a token",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -325
+      ],
+      "parameters": {
+        "content": "## 1 · Preview a first run\nExecute manually. Open **Download Excel → Binary** to download the workbook. Four fictional jobs become two current matches and one manual check. The fourth is outside the profile. No API calls or credentials.\n\n[Full workflow and setup](https://github.com/Vityagg/remote-job-alerts-n8n)",
+        "width": 445,
+        "height": 265,
+        "color": 4
+      }
+    },
+    {
+      "id": "5d237e31-657b-4ee7-81a2-2328edacec45",
+      "name": "Use with live decisions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        410,
+        -325
+      ],
+      "parameters": {
+        "content": "## 2 · Keep the shortlist on real runs\nCopy just **Prepare shortlist** and **Download Excel** to the live workflow. Connect **Read decisions** to **Prepare shortlist** as a second branch. Keep **Build digest** connected separately. No second Actor run needed. Review rows manually before acting.\n\n[Live data and pricing on Apify](https://apify.com/kiolabs/remote-job-match-alerts?utm_source=n8n&utm_medium=workflow&utm_campaign=shortlist)",
+        "width": 500,
+        "height": 265,
+        "color": 5
+      }
+    }
+  ],
+  "connections": {
+    "Try the example": {
+      "main": [
+        [
+          {
+            "node": "Four sample decisions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Four sample decisions": {
+      "main": [
+        [
+          {
+            "node": "Prepare shortlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare shortlist": {
+      "main": [
+        [
+          {
+            "node": "Download Excel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
