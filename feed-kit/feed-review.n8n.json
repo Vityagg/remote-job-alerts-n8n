@@ -1,0 +1,198 @@
+{
+  "name": "Remote job feed review | Editor shortlist and daily metrics",
+  "nodes": [
+    {
+      "id": "2d478000-fb06-4be8-b8b6-a420704917ae",
+      "name": "Try the example",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "89c1baaa-1f16-446c-ba01-3386f7487da8",
+      "name": "Six fictional decisions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        230,
+        180
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Offline example using selected fields from newsletter/expected.json and after.json. Synthetic summary and keys.\nreturn [{json: {\n  \"sample\": true,\n  \"snapshotDay\": \"2026-12-16\",\n  \"runStatus\": \"SUCCEEDED\",\n  \"summary\": {\n    \"schemaVersion\": 1,\n    \"demo\": false,\n    \"alerts\": 3,\n    \"counts\": {\n      \"NOW_MATCHES\": 2,\n      \"REVIEW\": 1,\n      \"UNCHANGED\": 1,\n      \"NO_LONGER_MATCHES\": 1,\n      \"NEW_MATCH\": 1\n    }\n  },\n  \"body\": [\n    {\n      \"id\": \"101\",\n      \"status\": \"NOW_MATCHES\",\n      \"eligibility\": \"in\",\n      \"notify\": true,\n      \"filterIssues\": [],\n      \"changes\": [\n        \"countries: US → EUROPE\"\n      ],\n      \"source\": \"fictional\",\n      \"company\": \"Fictional studio 101\",\n      \"title\": \"Product Designer\",\n      \"url\": \"https://example.org/jobs/101\",\n      \"notificationKey\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa65\"\n    },\n    {\n      \"id\": \"102\",\n      \"status\": \"NOW_MATCHES\",\n      \"eligibility\": \"in\",\n      \"notify\": true,\n      \"filterIssues\": [],\n      \"changes\": [\n        \"salary: 85000 USD/year → 105000 USD/year\"\n      ],\n      \"source\": \"fictional\",\n      \"company\": \"Fictional studio 102\",\n      \"title\": \"Data Analyst\",\n      \"url\": \"https://example.org/jobs/102\",\n      \"notificationKey\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa66\"\n    },\n    {\n      \"id\": \"103\",\n      \"status\": \"REVIEW\",\n      \"eligibility\": \"unknown\",\n      \"notify\": false,\n      \"filterIssues\": [\n        \"COUNTRY_UNCONFIRMED\"\n      ],\n      \"changes\": [\n        \"countries: EUROPE → ?\"\n      ],\n      \"source\": \"fictional\",\n      \"company\": \"Fictional studio 103\",\n      \"title\": \"Technical Writer\",\n      \"url\": \"https://example.org/jobs/103\",\n      \"notificationKey\": null\n    },\n    {\n      \"id\": \"104\",\n      \"status\": \"UNCHANGED\",\n      \"eligibility\": \"in\",\n      \"notify\": false,\n      \"filterIssues\": [],\n      \"changes\": [],\n      \"source\": \"fictional\",\n      \"company\": \"Fictional studio 104\",\n      \"title\": \"Backend Developer\",\n      \"url\": \"https://example.org/jobs/104\",\n      \"notificationKey\": null\n    },\n    {\n      \"id\": \"105\",\n      \"status\": \"NO_LONGER_MATCHES\",\n      \"eligibility\": \"out\",\n      \"notify\": false,\n      \"filterIssues\": [\n        \"COUNTRY_EXCLUDED\"\n      ],\n      \"changes\": [\n        \"countries: EUROPE → US\"\n      ],\n      \"source\": \"fictional\",\n      \"company\": \"Fictional studio 105\",\n      \"title\": \"Design Lead\",\n      \"url\": \"https://example.org/jobs/105\",\n      \"notificationKey\": null\n    },\n    {\n      \"id\": \"106\",\n      \"status\": \"NEW_MATCH\",\n      \"eligibility\": \"in\",\n      \"notify\": true,\n      \"filterIssues\": [],\n      \"changes\": [],\n      \"source\": \"fictional\",\n      \"company\": \"Fictional studio 106\",\n      \"title\": \"UX Researcher\",\n      \"url\": \"https://example.org/jobs/106\",\n      \"notificationKey\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa6a\"\n    }\n  ]\n}}];"
+      }
+    },
+    {
+      "id": "d58bff28-36ef-4b74-93ca-d5147127adcd",
+      "name": "Check one complete run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        470,
+        180
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Expect a single day's complete output from one successful own-feed comparison.\nconst batch = $input.all();\nif (batch.length !== 1) throw Error('Provide exactly one run with summary and body.');\nconst {snapshotDay, runStatus, summary, body, sample} = batch[0].json;\nif (runStatus !== 'SUCCEEDED' || summary?.schemaVersion !== 1 || summary.demo !== false || summary.builtInSource) {\n  throw Error('Check run status, summary version and source. Use your own dataset.');\n}\nif (typeof snapshotDay !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(snapshotDay) ||\n    !Number.isFinite(Date.parse(snapshotDay)) || new Date(snapshotDay).toISOString().slice(0,10) !== snapshotDay) {\n  throw Error('Set snapshotDay to the source date in YYYY-MM-DD format.');\n}\nconst statuses = ['BASELINE','NEW_MATCH','NOW_MATCHES','UNCHANGED','NO_MATCH','NO_LONGER_MATCHES','REVIEW'];\nconst counts = summary.counts;\nif (!Array.isArray(body) || body.length > 1000 || !Number.isSafeInteger(summary.alerts) || summary.alerts < 0 ||\n    !counts || typeof counts !== 'object' || Array.isArray(counts) ||\n    Object.entries(counts).some(([k,v]) => !statuses.includes(k) || !Number.isSafeInteger(v) || v < 0)) {\n  throw Error('Expected SUMMARY counts, alerts and at most 1,000 decision rows.');\n}\n// Strip invisible control characters before checking for formula prefixes.\nconst cell = value => {\n  const s = typeof value === 'string' ? value.replace(/[\\p{Cc}\\p{Cf}]/gu,' ').trim().slice(0,480) : '';\n  return /^[=+@\\-＝＋＠－]/u.test(s) ? \"'\" + s : s;\n};\n// Keep only simple HTTPS listing paths. Check the original decision if omitted.\nconst link = value => typeof value === 'string' && value.length <= 2048 &&\n  /^https:\\/\\/(?:[A-Za-z0-9-]+\\.)+[a-zA-Z]{2,63}\\/[A-Za-z0-9._~\\/-]+$/.test(value) ? value : '';\nconst observed = Object.fromEntries(statuses.map(k => [k,0]));\nconst eligible = {in:0,out:0,unknown:0};\nconst candidates = [], holds = [], keys = new Map();\nlet duplicateCopies = 0;\nconst context = {snapshotDay,example:sample === true};\nfor (const row of body) {\n  if (!statuses.includes(row?.status) || !['in','out','unknown'].includes(row.eligibility) ||\n      typeof row.notify !== 'boolean' || typeof row.title !== 'string' || typeof row.company !== 'string' ||\n      ![row.changes,row.filterIssues].every(a => Array.isArray(a) && a.every(x => typeof x === 'string'))) {\n    throw Error('Expected full decision fields. Check the Automation view and pagination.');\n  }\n  const {status,eligibility,notify,notificationKey} = row;\n  if (notify) {\n    if (eligibility !== 'in' || !['NEW_MATCH','NOW_MATCHES'].includes(status) || row.filterIssues.length ||\n        typeof notificationKey !== 'string' || !/^[a-f0-9]{64}$/.test(notificationKey)) {\n      throw Error('Inconsistent candidate or missing notification key.');\n    }\n    const signature = JSON.stringify([row.source,row.id,row.url,row.title,row.company,status,row.changes,row.reason]);\n    if (keys.has(notificationKey)) {\n      if (keys.get(notificationKey) !== signature) throw Error('Conflicting rows share a notification key.');\n      duplicateCopies++;\n      continue;\n    }\n    keys.set(notificationKey,signature);\n  }\n  observed[status]++;\n  eligible[eligibility]++;\n  const hold = status === 'REVIEW' || eligibility === 'unknown';\n  if (!notify && !hold) continue;\n  const record = {\n    ...context, status, role:cell(row.title), company:cell(row.company),\n    source:cell(row.source), jobId:cell(String(row.id ?? '')), listing:link(row.url),\n    evidence:cell(row.changes.join(' | ') || row.reason || row.fitDetail || (notify ? 'New matching job' : 'Check original decision')),\n    issues:cell(row.filterIssues.join(' | ')),\n    nextStep:hold ? 'Hold for manual checks' : 'Verify original listing and reuse rights'\n  };\n  if (notify) candidates.push({...record, notificationKey});\n  else holds.push(record);\n}\nif (statuses.some(k => observed[k] !== (counts[k] ?? 0)) || candidates.length !== summary.alerts) {\n  throw Error('Counts or alerts disagree with SUMMARY. Check for missing pages or mixed runs.');\n}\nconst daily = {\n  ...context, decisions:body.length-duplicateCopies, eligible:eligible.in, outside:eligible.out,\n  unknown:eligible.unknown, baseline:observed.BASELINE, newMatches:observed.NEW_MATCH,\n  newlyEligible:observed.NOW_MATCHES, noLongerEligible:observed.NO_LONGER_MATCHES,\n  unchanged:observed.UNCHANGED, newOutside:observed.NO_MATCH, review:observed.REVIEW,\n  candidates:candidates.length, holds:holds.length, duplicateCopies\n};\nreturn [{json:{daily,candidates,holds}}];"
+      }
+    },
+    {
+      "id": "cc17d8db-d45e-4a01-a250-42a21bbab643",
+      "name": "Editor shortlist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        750,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return $input.first().json.candidates.map(json => ({json}));"
+      }
+    },
+    {
+      "id": "5a74700f-d942-4d0c-8b08-4b113ee1e0c8",
+      "name": "Download shortlist",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        1010,
+        0
+      ],
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "editor-shortlist.xlsx",
+          "sheetName": "Candidates",
+          "headerRow": true
+        }
+      }
+    },
+    {
+      "id": "a3bd91f0-7ca8-4f6b-88aa-40889870d3bb",
+      "name": "Daily metrics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        750,
+        180
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:$input.first().json.daily}];"
+      }
+    },
+    {
+      "id": "efd30cf1-a592-4b2d-a517-d347c256d9c3",
+      "name": "Manual checks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        750,
+        360
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return $input.first().json.holds.map(json => ({json}));"
+      }
+    },
+    {
+      "id": "5196262e-c0cc-4bb6-9c26-4e8214d97a6d",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -315
+      ],
+      "parameters": {
+        "content": "## 1 · Preview the next issue\nRun manually. Six fictional decisions yield **three candidates** and **one hold**. Download the Excel file from **Download shortlist → Binary**. Open **Daily metrics** for all six decisions.\n\nNo network calls, credentials or delivery.",
+        "width": 505,
+        "height": 240,
+        "color": 4
+      }
+    },
+    {
+      "id": "502656a3-9b9a-42b6-8a98-a3873d43806e",
+      "name": "Use your own data",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        495,
+        -315
+      ],
+      "parameters": {
+        "content": "## 2 · Reuse your existing comparison\nConnect **Check one complete run** to a single item with snapshotDay, runStatus, summary and body. Use the complete decision output for one successful run. Keep manual checks separate. Review before publishing.\n\n[Paid Actor for your own dataset](https://apify.com/kiolabs/remote-job-match-alerts?utm_source=n8n&utm_medium=workflow&utm_campaign=feed_review)",
+        "width": 585,
+        "height": 240,
+        "color": 5
+      }
+    }
+  ],
+  "connections": {
+    "Try the example": {
+      "main": [
+        [
+          {
+            "node": "Six fictional decisions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Six fictional decisions": {
+      "main": [
+        [
+          {
+            "node": "Check one complete run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check one complete run": {
+      "main": [
+        [
+          {
+            "node": "Editor shortlist",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Daily metrics",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Manual checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Editor shortlist": {
+      "main": [
+        [
+          {
+            "node": "Download shortlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

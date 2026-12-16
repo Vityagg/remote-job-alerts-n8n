@@ -12,6 +12,25 @@ KioLabs builds the paid Apify Actor and maintains these free workflows. The prev
 
 **Already collect jobs for a newsletter?** [Compare two snapshots and see which three jobs belong in the next issue](newsletter/). Two of the three were already in the feed. Try the files and inspect the decisions without running Apify.
 
+## Choose your workflow
+
+| What you have | What to open | What you get |
+| --- | --- | --- |
+| A few minutes, no credentials | [Offline Excel preview](#try-it-with-four-example-jobs) | Three sample rows from four fictional jobs |
+| No job source yet | [Ready-to-import n8n monitor](#one-import-for-excel-and-change-alerts) | Jobicy listings, Excel and an optional change digest |
+| A job board or newsletter feed | [Editor shortlist + daily counts](feed-kit/) | A manual review queue, a workbook of candidates and one summary per snapshot |
+| An AI agent with Apify MCP | [Remote job match skill](skills/remote-job-match-alerts/SKILL.md) | Direct discovery by Actor ID, cost checks and output reconciliation |
+
+The [feed workflow](feed-kit/feed-review.n8n.json) processes up to 1,000 decisions from one completed comparison. **It makes zero external calls.** Run it with the included fixture or connect it to output you already have. For an owned dataset, use [this setup](newsletter/). A complete 1,000-row comparison on Apify is $0.301 at 512 MB before source costs.
+
+### Inspect the Actor from an AI agent
+
+With [Apify MCP](https://docs.apify.com/mcp), ask the agent to read the schema without launching a job.
+
+> Use fetch-actor-details for kiolabs/remote-job-match-alerts. Check whether my source, work country and pay unit fit the input. Estimate the cost at 512 MB. Do not start a run, schedule or delivery.
+
+If search misses the Actor, pass the exact name above or use the [public OpenAPI document](https://api.apify.com/v2/actors/VIDHoAauZGeuCXh6s/builds/default/openapi.json). The [portable skill](skills/remote-job-match-alerts/SKILL.md) is a Markdown guide with no executable helpers. Review it before adding it to a compatible agent.
+
 ## Try it with four example jobs
 
 In n8n, create a blank workflow. Use **Import from URL** with the link below, or save the JSON and choose **Import from File**.
